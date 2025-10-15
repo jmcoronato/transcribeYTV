@@ -537,12 +537,21 @@ class TranscribeYTGUI:
     def clean_filename(self, filename):
         return re.sub(r'[\\/*?:"<>|]', "", filename)
         
+    def get_ydl_base_opts(self):
+        """Retorna opciones base de yt_dlp con autenticación mejorada"""
+        return {
+            'quiet': True,
+            'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+        }
+        
     def download_audio_from_youtube(self, video_url, output_path):
         self.update_status("Obteniendo información del video...")
         self.progress_var.set(10)
         
         # Obtener información del video
-        with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
+        base_opts = self.get_ydl_base_opts()
+        with yt_dlp.YoutubeDL(base_opts) as ydl:
             info_dict = ydl.extract_info(video_url, download=False)
             video_title = info_dict.get('title', 'audio_sin_nombre')
             clean_title = self.clean_filename(video_title)
@@ -553,7 +562,8 @@ class TranscribeYTGUI:
         # Configurar descarga
         clean_output_path = os.path.join(output_path, f"{clean_title}.%(ext)s")
         
-        ydl_opts = {
+        ydl_opts = self.get_ydl_base_opts()
+        ydl_opts.update({
             'format': 'bestaudio/best',
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -561,8 +571,7 @@ class TranscribeYTGUI:
                 'preferredquality': '192',
             }],
             'outtmpl': clean_output_path,
-            'quiet': True,
-        }
+        })
         
         # Descargar
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -580,7 +589,8 @@ class TranscribeYTGUI:
         self.progress_var.set(10)
         
         # Obtener información del video
-        with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
+        base_opts = self.get_ydl_base_opts()
+        with yt_dlp.YoutubeDL(base_opts) as ydl:
             info_dict = ydl.extract_info(video_url, download=False)
             video_title = info_dict.get('title', 'video_sin_nombre')
             clean_title = self.clean_filename(video_title)
@@ -591,11 +601,11 @@ class TranscribeYTGUI:
         # Configurar descarga
         clean_output_path = os.path.join(output_path, f"{clean_title}.%(ext)s")
         
-        ydl_opts = {
+        ydl_opts = self.get_ydl_base_opts()
+        ydl_opts.update({
             'format': f'bestvideo[height={quality}]+bestaudio/best',
             'outtmpl': clean_output_path,
-            'quiet': True,
-        }
+        })
         
         # Descargar
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -672,7 +682,19 @@ class TranscribeYTGUI:
                 self.update_status("¡Proceso completado!")
                 
         except Exception as e:
-            messagebox.showerror("Error", f"Error durante la transcripción: {str(e)}")
+            error_msg = str(e)
+            if "403" in error_msg or "Forbidden" in error_msg:
+                messagebox.showerror(
+                    "Error de Autenticación",
+                    "YouTube bloqueó la descarga (HTTP 403).\n\n"
+                    "Soluciones:\n"
+                    "1. Intenta con otro video de YouTube\n"
+                    "2. Actualiza yt-dlp: pip install --upgrade yt-dlp\n"
+                    "3. Algunos videos pueden tener restricciones de región o edad\n\n"
+                    f"Error técnico: {error_msg}"
+                )
+            else:
+                messagebox.showerror("Error", f"Error durante la transcripción: {error_msg}")
             self.update_status("Error en la transcripción")
             self.progress_var.set(0)
             
@@ -792,7 +814,19 @@ class TranscribeYTGUI:
             )
             
         except Exception as e:
-            messagebox.showerror("Error", f"Error durante la descarga: {str(e)}")
+            error_msg = str(e)
+            if "403" in error_msg or "Forbidden" in error_msg:
+                messagebox.showerror(
+                    "Error de Autenticación",
+                    "YouTube bloqueó la descarga (HTTP 403).\n\n"
+                    "Soluciones:\n"
+                    "1. Intenta con otro video de YouTube\n"
+                    "2. Actualiza yt-dlp: pip install --upgrade yt-dlp\n"
+                    "3. Algunos videos pueden tener restricciones de región o edad\n\n"
+                    f"Error técnico: {error_msg}"
+                )
+            else:
+                messagebox.showerror("Error", f"Error durante la descarga: {error_msg}")
             self.update_status("Error en la descarga")
             self.progress_var.set(0)
             
@@ -820,7 +854,19 @@ class TranscribeYTGUI:
             )
             
         except Exception as e:
-            messagebox.showerror("Error", f"Error durante la descarga: {str(e)}")
+            error_msg = str(e)
+            if "403" in error_msg or "Forbidden" in error_msg:
+                messagebox.showerror(
+                    "Error de Autenticación",
+                    "YouTube bloqueó la descarga (HTTP 403).\n\n"
+                    "Soluciones:\n"
+                    "1. Intenta con otro video de YouTube\n"
+                    "2. Actualiza yt-dlp: pip install --upgrade yt-dlp\n"
+                    "3. Algunos videos pueden tener restricciones de región o edad\n\n"
+                    f"Error técnico: {error_msg}"
+                )
+            else:
+                messagebox.showerror("Error", f"Error durante la descarga: {error_msg}")
             self.update_status("Error en la descarga")
             self.progress_var.set(0)
             
